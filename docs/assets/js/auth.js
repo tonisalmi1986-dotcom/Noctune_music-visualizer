@@ -7,7 +7,7 @@
   const modeButtons = document.querySelectorAll("[data-auth-mode]");
   if (!supabase || !form || !status || !submit) return;
 
-  let mode = "signin";
+  const destinationAfterAuth = () => {\n    const candidate = new URLSearchParams(window.location.search).get("next");\n    if (!candidate) return "command.html";\n    try {\n      const target = new URL(candidate, window.location.origin);\n      const base = new URL("../", window.location.href);\n      if (target.origin === window.location.origin && target.pathname.startsWith(base.pathname)) return target.href;\n    } catch {}\n    return "command.html";\n  };\n\n  let mode = "signin";
   const message = (text, error = false) => {
     status.textContent = text;
     status.dataset.state = error ? "error" : "info";
@@ -37,7 +37,7 @@
           }
         });
         if (error) throw error;
-        if (data.session) window.location.assign("command.html");
+        if (data.session) window.location.assign(destinationAfterAuth());
         else message("Account created. Check your email for the confirmation link before signing in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -66,7 +66,7 @@
   });
 
   supabase.auth.getSession().then(({ data }) => {
-    if (data.session) window.location.replace("command.html");
+    if (data.session) window.location.replace(destinationAfterAuth());
   });
   setMode(new URLSearchParams(window.location.search).get("mode") === "signup" ? "signup" : "signin");
 })();
