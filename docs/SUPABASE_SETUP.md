@@ -1,39 +1,108 @@
 # Supabase setup — NOCTUNE
 
-Supabase Auth and the first database security layer are now connected to this repository.
-
 ## Connected project
-- Project URL: https://aqmoeuslgmuerrnkaail.supabase.co
-- Region: eu-west-1
-- Browser configuration: docs/assets/js/supabase-config.js (publishable key only).
-- Never expose a service-role key, database password, or other secret in GitHub Pages files.
 
-## Required dashboard settings
-In Supabase Dashboard → Authentication → URL Configuration:
-1. Set Site URL to the deployed GitHub Pages URL.
-2. Add the deployed URLs for pages/auth-confirmed.html and pages/reset-password.html to Redirect URLs.
-3. Ensure email/password sign-in is enabled and enable email confirmation.
-4. Configure verified custom SMTP before production use.
+- Project: **Noctune**
+- Project ref: `aqmoeuslgmuerrnkaail`
+- Region: `eu-west-1`
+- Status checked: `ACTIVE_HEALTHY`
+- Browser configuration: `docs/assets/js/supabase-config.js` (publishable key only).
 
-## Implemented routes
-- Public: index.html, project discovery and documentation.
-- Account: pages/login.html supports sign-in, registration, and password-reset email requests.
-- Email confirmation: pages/auth-confirmed.html.
-- Password update: pages/reset-password.html.
-- Protected UI route: pages/command.html requires an active Supabase session and supports sign-out.
+This repository uses the existing project. Do not create a duplicate project or rerun the original schema snapshot.
 
-GitHub Pages is static hosting. The JavaScript route guard is a user-interface gate, not a way to make an HTML file secret. Do not place private information or privileged operations in static files. Supabase Row Level Security is the real data-access boundary.
+## Existing backend
 
-## Database security
-The applied schema contains profiles, projects, likes, reports, and license-entitlement tables. RLS is enabled on all five exposed tables. Profile creation runs through a trigger function in the non-exposed private schema. Users cannot grant themselves moderator or paid-license status through browser metadata.
+The database already contains:
+- Creator profiles and projects.
+- Community posts, comments, reactions, categories, bookmarks, notifications and reports.
+- Community moderator roster and moderation functions.
+- Project sharing and license entitlement records.
+- Public-read `community-assets` storage bucket with user-folder upload/delete policies.
 
-Project owners can create and edit their own drafts, but browser clients cannot publish projects by changing status. Moderation and license updates must be handled by trusted server-side processes.
+The following extension was applied on 2026-12-29:
+- `workspace_tasks`: per-user cloud tasks.
+- `workspace_activity`: per-user activity timeline.
+- `platform_admins`: protected first-party platform administrator roster.
+- Moderator-only read access to pending projects and non-public community posts.
+- `noctune_moderate_project`: guarded project approval/rejection/archive RPC.
+- `noctune_is_moderator` now recognises either community moderators or platform administrators.
 
-## Still to implement
-- Command Centre projects and tasks currently remain in browser local storage; cloud workspace sync is not yet connected.
-- Add moderator-role management, report review, upload validation, and rate limits before enabling public publishing.
-- Add billing only through a verified payment-provider webhook and trusted server-side entitlement updates.
-- Test sign-up, email confirmation, login, password recovery, sign-out, and RLS with separate test accounts before launch.
+Reference SQL: `docs/supabase/workspace-admin-foundation.sql`.
 
-## Local testing
-Serve the docs/ folder with a local static server. Configure the local origin in Supabase Redirect URLs if you test confirmation or password reset locally.
+## Browser configuration
+
+`docs/assets/js/supabase-config.js` contains:
+- Supabase project URL.
+- Supabase publishable key.
+
+Publishable keys are intended for browser use. Never put a Supabase secret key, legacy service-role key, database password, payment secret or webhook signing secret in `docs/`.
+
+## Auth URL settings
+
+In Supabase Dashboard → Authentication → URL Configuration set the Site URL to:
+
+`https://tonisalmi1986-dotcom.github.io/Noctune_music-visualizer/`
+
+Add these Redirect URLs:
+- `https://tonisalmi1986-dotcom.github.io/Noctune_music-visualizer/pages/auth-confirmed.html`
+- `https://tonisalmi1986-dotcom.github.io/Noctune_music-visualizer/pages/reset-password.html`
+- Local development: `http://localhost:8000/**`
+
+Enable email/password authentication and email confirmation. Configure a verified SMTP sender before public launch.
+
+## Edge Function: admin-console
+
+Source: `supabase/functions/admin-console/index.ts`.
+
+Deploy from a local clone after installing the Supabase CLI and checking its current help:
+
+```bash
+supabase --help
+supabase functions --help
+supabase functions deploy admin-console --project-ref aqmoeuslgmuerrnkaail
+```
+
+The function requires a server-side Supabase secret key. Supabase injects `SUPABASE_SECRET_KEYS` for new key setups; the code also supports the legacy `SUPABASE_SERVICE_ROLE_KEY` environment variable. Confirm the key is configured in Dashboard → Edge Functions → Secrets. Never commit it.
+
+The function:
+- Verifies the caller's bearer session with Supabase Auth.
+- Checks the caller against `public.platform_admins`.
+- Lists users and license records.
+- Allows platform admins to add/remove community moderators.
+
+It does not expose a general-purpose service-role API and does not alter paid entitlements.
+
+## Bootstrap the first platform administrator
+
+There is intentionally no public self-registration for administrator privileges.
+
+1. Register through `pages/login.html` and confirm your email.
+2. In Supabase Dashboard → Authentication → Users, copy your account UUID.
+3. In SQL Editor, run this once with your own UUID:
+
+```sql
+insert into public.platform_admins (user_id)
+values ('YOUR_AUTH_USER_UUID')
+on conflict (user_id) do nothing;
+```
+
+Platform administrators are also recognised as community moderators. The platform-admin roster is RLS-enabled and has no access grants for browser roles.
+
+## Storage
+
+The existing `community-assets` bucket is public-read and scopes uploads/deletes to the authenticated user's own folder. Before accepting public uploads at scale, review MIME types, file-size limits, image processing, moderation, abuse controls and retention.
+
+## Billing and licenses
+
+The `licenses` table is an entitlement record, not a checkout system. No payment provider is connected. Choose a provider and configure its signing secret in Edge Function Secrets before implementing checkout. A webhook must verify signatures, process retries idempotently and write entitlements server-side. Do not accept plan changes from browser input.
+
+## Verification checklist
+
+- Register and confirm a test account.
+- Sign in, reset password and sign out.
+- Create a project and task in Command Centre; reload and confirm they remain.
+- Sign in with a second test account and confirm it cannot read the first account's drafts/tasks/activity.
+- Submit a project and confirm it stays pending review.
+- Confirm non-moderator users cannot approve or reject projects.
+- Bootstrap a platform admin and test `admin-console`.
+- Confirm a non-admin call to `admin-console` returns 403.
