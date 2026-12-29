@@ -68,5 +68,5 @@
   supabase.auth.getSession().then(({ data }) => {
     if (data.session) window.location.replace("command.html");
   });
-  setMode("signin");
+  setMode(new URLSearchParams(window.location.search).get("mode") === "signup" ? "signup" : "signin");
 })();
