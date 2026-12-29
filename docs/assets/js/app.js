@@ -3,8 +3,8 @@
   $('#year').textContent = new Date().getFullYear();
   const dialog = $('#noticeDialog');
   const showNotice = () => dialog.showModal();
-  $('#signInBtn').addEventListener('click', showNotice);
-  $('#joinBtn').addEventListener('click', showNotice);
+  $('#signInBtn').addEventListener('click', () => { window.location.href = 'pages/login.html'; });
+  $('#joinBtn').addEventListener('click', () => { window.location.href = 'pages/login.html?mode=signup'; });
   $('#dialogClose').addEventListener('click', () => dialog.close());
   $('#dialogOk').addEventListener('click', () => dialog.close());
   $('#menuToggle').addEventListener('click', () => $('.desktop-nav').classList.toggle('open'));
