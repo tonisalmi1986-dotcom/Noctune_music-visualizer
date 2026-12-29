@@ -2,11 +2,19 @@
 
 This repository contains the first-pass schema for the planned account and community backend.
 
-## 1. Create a project
-1. Create a new project in the Supabase dashboard.
-2. Open **SQL Editor**.
-3. Review and run `supabase/schema.sql` (located in this repository at `docs/supabase/schema.sql`).
-4. Enable email confirmation and configure the allowed redirect URLs for the published Pages domain.
+## 1. Connected project
+The NOCTUNE Supabase project is already connected and the schema has been applied. Do not create a second project or re-run the starter SQL on the existing database.
+- Project URL: https://aqmoeuslgmuerrnkaail.supabase.co
+- Region: eu-west-1
+- Browser key: publishable key only, stored in assets/js/supabase-config.js.
+- Never commit a service-role key or database password.
+
+## 2. Auth dashboard configuration
+In Supabase Dashboard → Authentication → URL Configuration:
+1. Set Site URL to the deployed GitHub Pages URL.
+2. Add the deployed pages URLs for pages/auth-confirmed.html and pages/reset-password.html to Redirect URLs.
+3. Keep email/password sign-in enabled and enable email confirmation.
+4. Configure verified custom SMTP for production email delivery.
 
 ## 2. Configure the website
 Create `docs/assets/js/supabase-config.js` locally from the example file. Set the project URL and anon/publishable key only. The anon key is designed for browser use when Row Level Security is correctly configured.
