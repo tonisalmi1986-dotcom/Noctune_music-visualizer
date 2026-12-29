@@ -1,8 +1,11 @@
 -- NOCTUNE platform starter schema
--- Run in a NEW Supabase project after reviewing this file.
+-- Applied schema snapshot for the connected NOCTUNE Supabase project. Do not re-run on the existing project.
 -- RLS is enabled on every exposed table. Never place service_role keys in client code.
 
 create extension if not exists pgcrypto;
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to postgres, service_role;
 
 create type public.project_visibility as enum ('public','unlisted','private');
 create type public.project_status as enum ('draft','pending_review','published','rejected','archived');
@@ -69,7 +72,7 @@ create table public.licenses (
 create index licenses_user_idx on public.licenses(user_id,created_at desc);
 
 -- Profile creation from Supabase Auth. Keep user-editable fields limited.
-create or replace function public.handle_new_user()
+create or replace function private.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
@@ -78,8 +81,9 @@ begin
   return new;
 end;
 $$;
+revoke all on function private.handle_new_user() from public, anon, authenticated;
 create trigger on_auth_user_created after insert on auth.users
-for each row execute procedure public.handle_new_user();
+for each row execute procedure private.handle_new_user();
 
 alter table public.profiles enable row level security;
 alter table public.projects enable row level security;
@@ -118,3 +122,13 @@ create policy "Users read own licenses" on public.licenses for select using (use
 -- 3) Add rate limits, abuse controls, report review workflow and content guidelines.
 -- 4) Implement billing changes only via verified payment-provider webhooks/Edge Functions.
 -- 5) Never trust plan/status fields sent by a browser.
+
+
+-- Explicit Data API grants. RLS remains the row-level authorization boundary.
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.projects, public.project_likes to anon;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.projects to authenticated;
+grant select, insert, delete on public.project_likes to authenticated;
+grant select, insert on public.project_reports to authenticated;
+grant select on public.licenses to authenticated;
