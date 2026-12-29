@@ -86,7 +86,7 @@ function Deploy-Site {
     if ($LASTEXITCODE -ne 0) { Fail "Git commit failed." }
   }
   $branch = git branch --show-current
-  if ($branch -ne "main") { Warn "Current branch is '$branch'. The Pages workflow currently deploys pushes to main." }
+  if ($branch -ne "main") { Fail "You are on '$branch'. Switch to main before deploying: git switch main" }
   git push origin $branch
   if ($LASTEXITCODE -ne 0) { Fail "Git push failed. Check your remote and permissions." }
   gh workflow run deploy-pages.yml --repo $Repo
